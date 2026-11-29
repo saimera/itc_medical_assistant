@@ -65,12 +65,15 @@ body {
 }
 
 .message-user {
-  max-width: 90%;
-  margin-left: auto;
-  padding: 12px 16px;
-  border-radius: 24px;
-  background: #193b70;
-  color: #f1f5f9;
+  width: fit-content;   /* shrink to the text */
+  max-width: 75%;       /* wrap long messages */
+  margin-left: auto;    /* keep it on the right */
+  word-wrap: break-word;
+  background: #0a5165;
+  color: #fff;
+  width: fit-content;
+  padding: 10px 18px;
+  border-radius: 18px;
 }
 
 .message-assistant {
