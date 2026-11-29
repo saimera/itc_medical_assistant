@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-
 # Load the processed source files that will be merged into one corpus.
 data_dir = Path("data/processed")
 
@@ -59,7 +58,7 @@ for index, record in enumerate(load_records("itc-testimonials.json"), start=1):
     })
 
 # Write the merged corpus so downstream ingestion can work from one file.
-output_path = data_dir / "itc-corpus.json"
+output_path = data_dir / "itc_profile.json"
 output_path.write_text(json.dumps(documents, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Saved {len(documents)} records to {output_path}")
 

@@ -1,13 +1,19 @@
 import json
 from pathlib import Path
 
+import requests
 from bs4 import BeautifulSoup
 
-
-# Load the saved HTML and parse it.
 HTML_PATH = Path("data/raw/itc-price-list.html")
 OUTPUT_PATH = Path("data/processed/itc_price_list.json")
 SOURCE_URL = "https://www.placidway.com/price-list/5/Alternative-Cancer-Treatment-by-ITC-Immunity-Therapy-Center"
+
+HTML_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+if not HTML_PATH.exists():
+    response = requests.get(SOURCE_URL, timeout=30)
+    response.raise_for_status()
+    HTML_PATH.write_text(response.text, encoding="utf-8")
 
 html = HTML_PATH.read_text(encoding="utf-8")
 soup = BeautifulSoup(html, "html.parser")
