@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Explore clinic, treatment, FAQ and reviews information from ITC's PlacidWay profile."
+    />
+    <title>ITC Medical Assistant</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <p>
+          Explore clinic, treatment, FAQ and reviews information from ITC’s
+          PlacidWay profile.
+        </p>
+      </header>
+
+      <section class="chat-area" aria-label="Medical profile chat">
+        <h1 class="welcome" id="welcome">How can we help you explore ITC?</h1>
+        <div
+          class="messages"
+          id="messages"
+          aria-live="polite"
+          aria-label="Conversation"
+          hidden
+        ></div>
+
+        <form class="chat-form" id="chat-form">
+          <input
+            id="question"
+            name="question"
+            type="text"
+            placeholder="Ask a question..."
+            aria-label="Your question"
+            autocomplete="off"
+            autofocus
+          />
+          <button type="submit" aria-label="Send message" disabled>↑</button>
+        </form>
+      </section>
+
+      <footer class="footer">
+        Answers are based on the source profile and are not medical advice.
+      </footer>
+    </main>
+  </body>
+</html>

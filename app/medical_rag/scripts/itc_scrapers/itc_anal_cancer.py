@@ -5,8 +5,8 @@ import requests
 from bs4 import BeautifulSoup
 
 URL = "https://www.placidway.com/package/7901/Alternative-Anal-Cancer-Treatment-Package-in-Tijuana-Mexico-by-ITC"
-HTML_PATH = Path("data/raw/itc-anal-package.html")
-OUTPUT_PATH = Path("data/processed/itc-anal-package-corpus.json")
+HTML_PATH = Path("data/raw/anal_Cancer_html")
+OUTPUT_PATH = Path("data/processed/anal_Cancer.json")
 
 response = requests.get(URL, timeout=30)
 response.raise_for_status()

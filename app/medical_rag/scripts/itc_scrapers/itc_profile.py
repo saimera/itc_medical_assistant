@@ -6,10 +6,16 @@ from bs4 import BeautifulSoup, Comment
 
 URL = "https://www.placidway.com/profile/5/Alternative-Cancer-Treatment-by-ITC-Immunity-Therapy-Center"
 
+# Create output folders if they don't exist yet.
+RAW_DIR = Path("data/raw")
+PROCESSED_DIR = Path("data/processed")
+RAW_DIR.mkdir(parents=True, exist_ok=True)
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
 response = requests.get(URL, timeout=30)
 response.raise_for_status()
 
-Path("data/raw/itc-profile.html").write_text(response.text, encoding="utf-8")
+(RAW_DIR / "itc-profile.html").write_text(response.text, encoding="utf-8")
 
 soup = BeautifulSoup(response.text, "html.parser")
 
@@ -30,6 +36,8 @@ for tag in soup(["script", "style", "noscript", "nav", "header", "footer"]):
     tag.decompose()
 
 main = soup.select_one("main.article-dt-desc")
+if main is None:
+    raise ValueError("Profile content container not found")
 
 # Extract written testimonial stories.
 testimonial_section = main.find("section", id="testimonials")
@@ -50,13 +58,9 @@ if testimonial_section:
                 "source_url": URL,
             })
 
-testimonial_path = Path("data/processed/itc-testimonials.json")
-testimonial_path.parent.mkdir(parents=True, exist_ok=True)
+testimonial_path = PROCESSED_DIR / "itc-testimonials.json"
 testimonial_path.write_text(json.dumps(testimonial_records, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Saved {len(testimonial_records)} written testimonials to {testimonial_path}")
-
-if main is None:
-    raise ValueError("Profile content container not found")
 
 # Extract review details from the review cards.
 review_section = main.find("section", id="reviews")
@@ -79,8 +83,7 @@ if review_section:
             "source_url": URL,
         })
 
-review_path = Path("data/processed/itc-reviews.json")
-review_path.parent.mkdir(parents=True, exist_ok=True)
+review_path = PROCESSED_DIR / "itc-reviews.json"
 review_path.write_text(json.dumps(review_records, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Saved {len(review_records)} review records to {review_path}")
 
@@ -105,8 +108,7 @@ if faq_h2:
                 "source_url": URL,
             })
 
-faq_path = Path("data/processed/itc-faqs.json")
-faq_path.parent.mkdir(parents=True, exist_ok=True)
+faq_path = PROCESSED_DIR / "itc-faqs.json"
 faq_path.write_text(json.dumps(faq_records, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Saved {len(faq_records)} FAQ records to {faq_path}")
 
@@ -151,11 +153,11 @@ for section in main.select("section.js-toc-section"):
     })
 
 # Save the normalized section dataset and a plain-text fallback.
-output_path = Path("data/processed/itc-profile-sections.json")
-output_path.parent.mkdir(parents=True, exist_ok=True)
+output_path = PROCESSED_DIR / "itc-profile-sections.json"
 output_path.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"Saved {len(records)} sections to {output_path}")
 
 text = soup.get_text(separator="\n", strip=True)
-Path("data/raw/itc-profile.txt").write_text(text, encoding="utf-8")
-print(f"Extracted {len(text)} characters to data/raw/itc-profile.txt")
+raw_text_path = RAW_DIR / "itc-profile.txt"
+raw_text_path.write_text(text, encoding="utf-8")
+print(f"Extracted {len(text)} characters to {raw_text_path}")

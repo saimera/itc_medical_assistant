@@ -5,8 +5,8 @@ import requests
 from bs4 import BeautifulSoup
 
 URL = "https://www.placidway.com/search-medical-pricings/Alternative-Medicine/All/1"
-HTML_PATH = Path("data/raw/alternative-medicine-pricings.html")
-OUTPUT_PATH = Path("data/processed/alternative_medicine_pricings.json")
+HTML_PATH = Path("data/raw/alternate-pricings.html")
+OUTPUT_PATH = Path("data/processed/alternate_pricings.json")
 
 # Download and save the raw page HTML.
 response = requests.get(URL, timeout=30)
