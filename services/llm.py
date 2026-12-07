@@ -17,7 +17,8 @@ def generate_answer(query: str, chunks: list[dict]) -> str:
         return "I don't know. I didn't find any relevant information."
 
     context = "\n\n".join(
-        f"Context {index}:\n{chunk['content']}\nSource: {chunk['source_url']}"
+        f"Context {index}:\n{chunk['content']}\n"
+        f"Source: {chunk.get('source_title', 'Unknown')} — {chunk['source_url']}"
         for index, chunk in enumerate(chunks, start=1)
     )
 
