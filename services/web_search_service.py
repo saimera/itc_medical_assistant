@@ -13,6 +13,10 @@ def search_web(query: str, max_results: int = 3) -> list[dict]:
         query=query,
         max_results=max_results,
         search_depth="basic",
+        include_domains= [
+            "placidway.com",
+            "immunitytherapycenter.com",
+        ]
     )
 
     return [
