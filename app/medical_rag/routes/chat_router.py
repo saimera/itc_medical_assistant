@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from services.llm import generate_answer
 from services.query_service import retrieve_chunks
-from services.web_search_service import search_web
+from services.web_search import search_web
 
 router = APIRouter()
 

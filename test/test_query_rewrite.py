@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 
-from services.query_rewrite_service import rewrite_search_query
+from services.query_rewrite import rewrite_search_query
 
 load_dotenv
 
