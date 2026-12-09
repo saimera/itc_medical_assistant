@@ -1,10 +1,15 @@
+import os
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 
 from services.llm import generate_answer
 from services.query_service import retrieve_chunks
+from services.web_search_service import search_web
 
 router = APIRouter()
+
+WEB_SEARCH_ENABLED = os.getenv("WEB_SEARCH_ENABLED", "false").lower() == "true"
 
 MIN_RELEVANCE_SCORE = 0.34
 
@@ -13,29 +18,46 @@ class ChatRequest(BaseModel):
     question: str
 
 
-# Use the retrieval results as grounding context for the LLM response.
 @router.post("/chat")
 def chat(request: ChatRequest):
     chunks = retrieve_chunks(request.question)
 
-    has_relevant_chunks = (
-        bool(chunks)
-        and chunks[0]["score"] >= MIN_RELEVANCE_SCORE
-    )
+    # Keep only retrieved chunks that meet the relevance threshold.
+    relevant_chunks = [
+        chunk for chunk in chunks
+        if chunk["score"] >= MIN_RELEVANCE_SCORE
+    ]
 
-    print(
-        f"Query: {request.question} | "
-        f"Top score: {chunks[0]['score'] if chunks else 'no results'} | "
-        f"Relevant: {has_relevant_chunks}"
-    )
+    if relevant_chunks:
+        answer = generate_answer(request.question, relevant_chunks)
+        source_items = relevant_chunks
+    elif WEB_SEARCH_ENABLED:
+        # Search the web only when enabled and retrieval has no relevant chunks.
+        web_results = search_web(request.question)
 
-    answer = generate_answer(request.question, chunks)
+        # Match Tavily results to the format expected by generate_answer.
+        web_chunks = [
+            {
+                "content": result["content"],
+                "source_url": result["url"],
+                "source_title": result["title"],
+            }
+            for result in web_results
+        ]
 
+        answer = generate_answer(request.question, web_chunks)
+        source_items = web_chunks
+    else:
+        # Return no sources when web search is disabled and retrieval found nothing relevant.
+        answer = "I don't know. I didn't find any relevant information."
+        source_items = []
+
+    # Collect one source entry per URL.
     sources_by_url = {}
-    for chunk in chunks:
-        url = chunk["source_url"]
+    for item in source_items:
+        url = item["source_url"]
         sources_by_url[url] = {
-            "title": chunk["source_title"],
+            "title": item["source_title"],
             "url": url,
         }
 

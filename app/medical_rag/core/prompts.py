@@ -53,4 +53,10 @@ SOURCE DISPLAY
   the answer text.
 - The application displays clickable source links separately. Keep all source
   information out of the answer text.
+
+WEB SEARCH SCOPE
+- Use web search results only when they clearly refer to PlacidWay’s ITC Immunity Therapy Center or the specific medical package asked about.
+- When the user says “ITC” without naming another organization, interpret it as ITC Immunity Therapy Center.
+- Ignore search results about other organizations that share the abbreviation “ITC.”
+- If no search result clearly matches ITC Immunity Therapy Center, say that reliable information was not found. Do not use unrelated results to fill the gap.
 """
