@@ -64,8 +64,10 @@ Create a `.env` file in the project root:
 
 ```env
 DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/medical_rag
-PINECONE_API_KEY=your-pinecone-key
-GROQ_API_KEY=your-groq-key
+PINECONE_API_KEY=your_pinecone_api_key
+GROQ_API_KEY=your_groq_api_key
+TAVILY_API_KEY=your_tavily_api_key
+WEB_SEARCH_ENABLED=true/false
 ```
 
 Apply database migrations:
@@ -79,12 +81,10 @@ uv run alembic upgrade head
 Run once from the project root, in order. Generated files are written to `data/` (git-ignored).
 
 ```bash
-uv run python -m app.medical_rag.scrape                  # 1. Scrape and parse the profile page
-uv run python -m app.medical_rag.prepare_corpus          # 2. Normalize records into one corpus
-uv run python -m app.medical_rag.ingestion.markdown      # 3. Convert corpus to Markdown
-uv run python -m app.medical_rag.ingestion.load_documents  # 4. Load document into PostgreSQL
-uv run python -m app.medical_rag.scripts.chunking        # 5. Split into overlapping chunks
-uv run python -m app.medical_rag.scripts.vectorize       # 6. Upsert chunks to Pinecone
+uv run python -m app.medical_rag.ingestion.markdown        # 1. Convert corpus to Markdown
+uv run python -m app.medical_rag.ingestion.load_documents  # 2. Load document into PostgreSQL
+uv run python -m app.medical_rag.scripts.chunking          # 3. Split into overlapping chunks
+uv run python -m app.medical_rag.scripts.vectorize         # 4. Upsert chunks to Pinecone
 ```
 
 ## Run the App
