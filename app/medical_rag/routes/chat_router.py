@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from services.llm import generate_answer
 from services.query_service import retrieve_chunks
 from services.web_search import search_web
+from services.query_extract_metadata import extract_query_metadata
 
 router = APIRouter()
 
@@ -20,7 +21,12 @@ class ChatRequest(BaseModel):
 
 @router.post("/chat")
 def chat(request: ChatRequest):
-    chunks = retrieve_chunks(request.question)
+
+    # Extract metadata from the user's question.
+    metadata = extract_query_metadata(request.question)
+
+    # Retrieve chunks using the extracted metadata.
+    chunks = retrieve_chunks(request.question, metadata=metadata)
 
     # Keep only retrieved chunks that meet the relevance threshold.
     relevant_chunks = [

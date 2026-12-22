@@ -12,7 +12,7 @@ def get_record_type(content: str) -> str:
     return match.group(1).strip() if match else "unknown"
 
 
-def embed_text(chunks: list[dict]) -> int:
+def embed_text(chunks: list[dict], namespace: str = NAMESPACE) -> int:
     api_key = os.getenv("PINECONE_API_KEY")
     if not api_key:
         raise ValueError("PINECONE_API_KEY is missing from .env")
@@ -35,8 +35,8 @@ def embed_text(chunks: list[dict]) -> int:
         records.append(record)
 
     response = index.documents.upsert(
-        namespace=NAMESPACE,
-        documents=records,
+    namespace=namespace,
+    documents=records,
     )
 
     return response.upserted_count

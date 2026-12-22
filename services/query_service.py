@@ -17,11 +17,23 @@ pc = Pinecone(api_key=os.environ["PINECONE_API_KEY"])
 index = pc.index(INDEX_NAME)
 
 
-def retrieve_chunks(query: str, top_k: int = 5) -> list[dict]:
+def retrieve_chunks(query: str, top_k: int = 5, metadata: dict | None = None,) -> list[dict]:
+
+    # Keep only metadata fields available in Pinecone.
+    filters = {
+        key: metadata[key]
+        for key in ("cancer_type", "source_scope")
+        if metadata and metadata.get(key) is not None
+    }
+
     response = index.documents.search(
         namespace=NAMESPACE,
         top_k=top_k,
         score_by=[EmbedQuery(field="chunk_text", query=query)],
+        filter={
+            key: {"$eq": value}
+            for key, value in filters.items()
+        } if filters else None,
         include_fields=["document_id", "chunk_index", "record_type"],
     )
 
@@ -55,10 +67,17 @@ def retrieve_chunks(query: str, top_k: int = 5) -> list[dict]:
 
 
 if __name__ == "__main__":
-    results = retrieve_chunks("What treatments does ITC offer?")
+    results = retrieve_chunks(
+        "What is the adrenal cancer package price?",
+        metadata={
+            "cancer_type": "adrenal",
+            "source_scope": "itc_specific",
+        },
+    )
 
     for result in results:
         print(f"Score: {result['score']}")
         print(f"Chunk ID: {result['chunk_id']}")
         print(result["content"][:100])
-        print(f"Source: {result['source_url']}\n")      
+        print(f"Source: {result['source_url']}\n")
+

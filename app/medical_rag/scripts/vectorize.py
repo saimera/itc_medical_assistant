@@ -11,21 +11,27 @@ load_dotenv()
 BATCH_SIZE = 100
 
 with SessionLocal() as session:
-    pending_chunks = session.scalars(
-        select(Chunk)
+    # Fetch pending chunks with their document metadata.
+    pending_chunks = session.execute(
+        select(Chunk, Document)
+        .join(Document, Chunk.document_id == Document.id)
         .where(Chunk.embedded.is_(False))
         .order_by(Chunk.document_id, Chunk.chunk_index)
     ).all()
 
+    # Combine chunk and document metadata before sending to Pinecone.
     work_items = [
         {
             "id": chunk.id,
             "document_id": chunk.document_id,
             "chunk_index": chunk.chunk_index,
             "content": chunk.content,
-            "metadata": chunk.metadata_json or {},
+            "metadata": {
+                **(chunk.metadata_json or {}),
+                **(document.metadata_json or {}),
+            },
         }
-        for chunk in pending_chunks
+        for chunk, document in pending_chunks
     ]
 
 if not work_items:
@@ -34,7 +40,7 @@ if not work_items:
 for start in range(0, len(work_items), BATCH_SIZE):
     batch = work_items[start : start + BATCH_SIZE]
 
-    # Pinecone creates embeddings and stores these records through its integrated model.
+    # Send chunks and their metadata to Pinecone.
     upserted_count = embed_text(batch)
 
     if upserted_count != len(batch):
@@ -44,6 +50,7 @@ for start in range(0, len(work_items), BATCH_SIZE):
 
     chunk_ids = [item["id"] for item in batch]
 
+    # Mark successfully uploaded chunks as embedded.
     with SessionLocal.begin() as session:
         saved_chunks = session.scalars(
             select(Chunk).where(Chunk.id.in_(chunk_ids))
@@ -69,6 +76,7 @@ for document_id in document_ids:
             .limit(1)
         )
 
+        # Mark the document ingested when all chunks are uploaded.
         if document and pending_id is None:
             document.status = Document.Status.INGESTED
             print(f"Document marked ingested: {document_id}")
