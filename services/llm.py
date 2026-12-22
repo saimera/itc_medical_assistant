@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from groq import Groq
 
-from app.medical_rag.core.prompts import SYSTEM_PROMPT
+from app.medical_rag.core.prompts.query_answer_system_prompt import SYSTEM_PROMPT
 from services.query_service import retrieve_chunks
 
 load_dotenv()

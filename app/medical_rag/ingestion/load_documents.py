@@ -22,7 +22,10 @@ with SessionLocal.begin() as session:
             title=title,
             content=content,
             source_url=SOURCE_URL,
-            metadata_json={"source_type": "medical_center_package"},
+            metadata_json={
+                "source_type": "medical_center_package",
+                "source_scope": "itc_specific",
+                },
             status=Document.Status.TO_BE_CHUNKED
         )
     )
