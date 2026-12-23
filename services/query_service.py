@@ -17,7 +17,7 @@ pc = Pinecone(api_key=os.environ["PINECONE_API_KEY"])
 index = pc.index(INDEX_NAME)
 
 
-def retrieve_chunks(query: str, top_k: int = 5, metadata: dict | None = None,) -> list[dict]:
+def retrieve_chunks(query: str, top_k: int = 10, metadata: dict | None = None,) -> list[dict]:
 
     # Keep only metadata fields available in Pinecone.
     filters = {
