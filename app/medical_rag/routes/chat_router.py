@@ -3,17 +3,20 @@ import os
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app.medical_rag.core.rrf import merge_with_rrf
+from services.keywords_search import retrieve_bm25_chunks
 from services.llm import generate_answer
-from services.query_service import retrieve_chunks
-from services.web_search import search_web
 from services.query_extract_metadata import extract_query_metadata
+from services.query_service import retrieve_chunks
 from services.rerank import rerank_chunks
+from services.web_search import search_web
 
 router = APIRouter()
 
 WEB_SEARCH_ENABLED = os.getenv("WEB_SEARCH_ENABLED", "false").lower() == "true"
 
-MIN_RELEVANCE_SCORE = 0.34
+# Temporary threshold for testing Jina relevance scores.
+MIN_JINA_SCORE = 0.40
 
 
 class ChatRequest(BaseModel):
@@ -26,31 +29,46 @@ def chat(request: ChatRequest):
     # Extract metadata from the user's question.
     metadata = extract_query_metadata(request.question)
 
-    # Retrieve chunks using the extracted metadata.
-    chunks = retrieve_chunks(request.question, metadata=metadata)
+    # Retrieve semantic matches from Pinecone.
+    semantic_chunks = retrieve_chunks(
+        request.question,
+        top_k=10,
+        metadata=metadata,
+    )
 
-    # Keep chunks that meet the relevance threshold.
-    relevant_chunks = [
-        chunk for chunk in chunks
-        if chunk["score"] >= MIN_RELEVANCE_SCORE
-    ]
+    # Retrieve keyword matches using BM25.
+    keyword_chunks = retrieve_bm25_chunks(
+        request.question,
+        top_k=10,
+        metadata=metadata,
+    )
 
-    if relevant_chunks:
-        # Use Jina to select the 5 most relevant chunks.
-        ranked_chunks = rerank_chunks(
-            request.question,
-            relevant_chunks,
-            top_n=5,
-        )
+    # Combine both rankings using RRF.
+    combined_chunks = merge_with_rrf(
+        semantic_chunks,
+        keyword_chunks,
+        top_k=10,
+    )
 
+    # Rerank the combined chunks using Jina.
+    ranked_chunks = (
+        rerank_chunks(request.question, combined_chunks, top_n=5)
+        if combined_chunks
+        else []
+    )
+
+    # Get the highest Jina score.
+    best_score = ranked_chunks[0]["rerank_score"] if ranked_chunks else None
+
+    if best_score is not None and best_score >= MIN_JINA_SCORE:
+        # Use retrieved chunks when the score meets the threshold.
         answer = generate_answer(request.question, ranked_chunks)
         source_items = ranked_chunks
 
     elif WEB_SEARCH_ENABLED:
-        # Search the web only when enabled and no relevant chunks are found.
+        # Search the web when the Jina score is too low or no chunks exist.
         web_results = search_web(request.question)
 
-        # Format web results for answer generation.
         web_chunks = [
             {
                 "content": result["content"],
