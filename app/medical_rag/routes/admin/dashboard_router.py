@@ -3,10 +3,11 @@ from fastapi import APIRouter
 from services.admin_dashboard import (
     get_daily_api_usage,
     get_daily_rag_stats,
+    get_failed_requests,
+    get_ingestion_status,
+    get_request_history,
+    get_request_trace,
 )
-from services.admin_dashboard import get_ingestion_status
-from services.admin_dashboard import get_failed_requests
-from services.admin_dashboard import get_request_trace
 
 router = APIRouter(prefix="/admin/dashboard", tags=["Admin Dashboard"])
 
@@ -42,3 +43,9 @@ def get_dashboard_request_trace(request_id: int):
         "trace": get_request_trace(request_id),
     }
 
+
+@router.get("/history")
+def get_dashboard_history():
+    return {
+        "requests": get_request_history(limit=20),
+    }

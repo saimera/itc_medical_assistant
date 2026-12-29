@@ -33,7 +33,7 @@ class ChatRequest(BaseModel):
 def chat(request: ChatRequest):
     # Start tracking the request and its response time.
     start_time = perf_counter()
-    request_id = start_rag_request()
+    request_id = start_rag_request(query=request.question)
     stage = "metadata_extraction"
 
     try:
@@ -148,15 +148,18 @@ def chat(request: ChatRequest):
                 "url": url,
             }
 
-    except Exception:
-        # Save the stage where the request failed.
+    except Exception as exc:
         elapsed_ms = int((perf_counter() - start_time) * 1000)
-        fail_rag_request(request_id, stage, elapsed_ms)
+        
+        # Save the failure stage and error type.
+        error_message = f"{stage} failed ({type(exc).__name__})."
+        
+        fail_rag_request(request_id,stage,elapsed_ms,error_message=error_message,)
         raise
 
     # Save successful request details.
     elapsed_ms = int((perf_counter() - start_time) * 1000)
-    complete_rag_request(request_id, answer_source, elapsed_ms)
+    complete_rag_request(request_id, answer_source, elapsed_ms, answer=answer)
 
     return {
         "answer": answer,
