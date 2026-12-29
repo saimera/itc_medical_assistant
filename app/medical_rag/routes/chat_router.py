@@ -1,4 +1,5 @@
 import os
+from time import perf_counter
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -8,6 +9,12 @@ from services.keywords_search import retrieve_bm25_chunks
 from services.llm import generate_answer
 from services.query_extract_metadata import extract_query_metadata
 from services.query_service import retrieve_chunks
+from services.rag_traces import trace_stage
+from services.rag_tracking import (
+    complete_rag_request,
+    fail_rag_request,
+    start_rag_request,
+)
 from services.rerank import rerank_chunks
 from services.web_search import search_web
 
@@ -15,7 +22,6 @@ router = APIRouter()
 
 WEB_SEARCH_ENABLED = os.getenv("WEB_SEARCH_ENABLED", "false").lower() == "true"
 
-# Temporary threshold for testing Jina relevance scores.
 MIN_JINA_SCORE = 0.40
 
 
@@ -25,75 +31,132 @@ class ChatRequest(BaseModel):
 
 @router.post("/chat")
 def chat(request: ChatRequest):
+    # Start tracking the request and its response time.
+    start_time = perf_counter()
+    request_id = start_rag_request()
+    stage = "metadata_extraction"
 
-    # Extract metadata from the user's question.
-    metadata = extract_query_metadata(request.question)
+    try:
+        # Record metadata extraction time and status.
+        with trace_stage(request_id, stage):
+            metadata = extract_query_metadata(request.question,  request_id=request_id)
 
-    # Retrieve semantic matches from Pinecone.
-    semantic_chunks = retrieve_chunks(
-        request.question,
-        top_k=10,
-        metadata=metadata,
-    )
+        # Record semantic search time and status.
+        stage = "semantic_search"
+        with trace_stage(request_id, stage):
+            semantic = retrieve_chunks(
+                request.question,
+                top_k=10,
+                metadata=metadata,
+            )
 
-    # Retrieve keyword matches using BM25.
-    keyword_chunks = retrieve_bm25_chunks(
-        request.question,
-        top_k=10,
-        metadata=metadata,
-    )
+        # Record BM25 search time and status.
+        stage = "bm25_search"
+        with trace_stage(request_id, stage):
+            keywords = retrieve_bm25_chunks(
+                request.question,
+                top_k=10,
+            )
 
-    # Combine both rankings using RRF.
-    combined_chunks = merge_with_rrf(
-        semantic_chunks,
-        keyword_chunks,
-        top_k=10,
-    )
+        # Record RRF fusion time and status.
+        stage = "rrf_fusion"
+        with trace_stage(request_id, stage):
+            combined = merge_with_rrf(
+                semantic,
+                keywords,
+                top_k=10,
+            )
 
-    # Rerank the combined chunks using Jina.
-    ranked_chunks = (
-        rerank_chunks(request.question, combined_chunks, top_n=5)
-        if combined_chunks
-        else []
-    )
+        # Record reranking when chunks are available.
+        stage = "reranking"
+        ranked = []
 
-    # Get the highest Jina score.
-    best_score = ranked_chunks[0]["rerank_score"] if ranked_chunks else None
+        if combined:
+            with trace_stage(request_id, stage):
+                ranked = rerank_chunks(
+                    request.question,
+                    combined,
+                    top_n=5,
+                     request_id=request_id,
+                )
 
-    if best_score is not None and best_score >= MIN_JINA_SCORE:
-        # Use retrieved chunks when the score meets the threshold.
-        answer = generate_answer(request.question, ranked_chunks)
-        source_items = ranked_chunks
-
-    elif WEB_SEARCH_ENABLED:
-        # Search the web when the Jina score is too low or no chunks exist.
-        web_results = search_web(request.question)
-
-        web_chunks = [
-            {
-                "content": result["content"],
-                "source_url": result["url"],
-                "source_title": result["title"],
-            }
-            for result in web_results
+        relevant = [
+            chunk for chunk in ranked
+            if chunk["rerank_score"] >= MIN_JINA_SCORE
         ]
 
-        answer = generate_answer(request.question, web_chunks)
-        source_items = web_chunks
+        if relevant:
+            stage = "answer_generation"
 
-    else:
-        answer = "I don't know. I didn't find any relevant information."
-        source_items = []
+            with trace_stage(request_id, stage):
+                # Pass request ID to record Groq token usage.
+                answer = generate_answer(
+                    request.question,
+                    relevant,
+                    request_id=request_id,
+                )
 
-    # Collect one source entry per URL.
-    sources_by_url = {}
+            source_items = relevant
+            answer_source = "rag"
 
-    for item in source_items:
-        url = item["source_url"]
-        sources_by_url[url] = {
-            "title": item["source_title"],
-            "url": url,
-        }
+        elif WEB_SEARCH_ENABLED:
+            # Record web search when fallback is needed.
+            stage = "web_search"
+
+            with trace_stage(request_id, stage):
+                web_results = search_web(request.question, request_id=request_id)
+
+            source_items = [
+                {
+                    "content": result["content"],
+                    "source_url": result["url"],
+                    "source_title": result["title"],
+                }
+                for result in web_results
+            ]
+
+            if source_items:
+                stage = "answer_generation"
+
+                with trace_stage(request_id, stage):
+                    # Record Groq usage for web-based answers too.
+                    answer = generate_answer(
+                        request.question,
+                        source_items,
+                        request_id=request_id,
+                    )
+
+                answer_source = "web_search"
+
+            else:
+                answer = "I don't know. I didn't find any relevant information."
+                answer_source = "no_answer"
+
+        else:
+            answer = "I don't know. I didn't find any relevant information."
+            source_items = []
+            answer_source = "no_answer"
+
+        # Collect one source entry per URL.
+        stage = "source_formatting"
+        sources_by_url = {}
+
+        for item in source_items:
+            url = item["source_url"]
+            sources_by_url[url] = {
+                "title": item["source_title"],
+                "url": url,
+            }
+
+    except Exception:
+        # Save the stage where the request failed.
+        elapsed_ms = int((perf_counter() - start_time) * 1000)
+        fail_rag_request(request_id, stage, elapsed_ms)
+        raise
+
+    # Save successful request details.
+    elapsed_ms = int((perf_counter() - start_time) * 1000)
+    complete_rag_request(request_id, answer_source, elapsed_ms)
 
     return {
         "answer": answer,

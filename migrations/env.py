@@ -10,8 +10,9 @@ from dotenv import load_dotenv
 
 from app.medical_rag.db.base import Base
 from app.medical_rag.db.session import engine
-from app.medical_rag.db.models.documents import Document  # Model ko metadata mein register karta hai
-from app.medical_rag.db.models.chunks import Chunk  # Model ko metadata mein register karta hai
+from app.medical_rag.db.models.documents import Document  
+from app.medical_rag.db.models.chunks import Chunk  
+from app.medical_rag.db.models.rag_request import RagRequest
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
