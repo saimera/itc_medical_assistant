@@ -7,48 +7,58 @@
     <link rel="stylesheet" href="/static/admin/dashboard.css" />
     <script src="/static/admin/dashboard.js" defer></script>
   </head>
-
   <body>
     <main class="dashboard">
-      <header>
-        <h1>AI Admin Dashboard</h1>
-        <p>Monitor AI activity and system performance.</p>
+      <header class="dashboard-header">
+        <div>
+          <h1>AI Admin Dashboard</h1>
+          <p>ITC Medical Assistant · System Overview</p>
+        </div>
+        <span class="brand">ITC Medical AI</span>
       </header>
+      <div class="dashboard-grid">
+        <div class="left-column">
+          <section class="panel ingestion-panel">
+            <h2>Content Ingestion</h2>
+            <table class="data-table">
+              <thead><tr><th scope="col">Web Page</th><th scope="col">Status</th></tr></thead>
+              <tbody id="document-status"><tr><td colspan="2">Loading documents…</td></tr></tbody>
+            </table>
+          </section>
+          <section class="panel daily-stats-panel">
+            <h2>Daily Statistics</h2>
+            <div class="stat-row"><span>Daily Queries</span><strong id="daily-queries">—</strong></div>
+            <div class="stat-row"><span>Average Response Time</span><strong id="avg-response-time">—</strong></div>
+            <div class="stat-row"><span>Failed Requests</span><strong id="daily-failed-requests" class="warning">—</strong></div>
+            <p id="stats-status" role="status"></p>
+          </section>
+        </div>
 
-      <p id="stats-status" role="status">Loading statistics...</p>
+        <div class="middle-column">
+          <section class="panel">
+            <h2>API Usage</h2>
+            <table class="data-table">
+              <thead><tr><th scope="col">Provider</th><th scope="col">Usage Today</th></tr></thead>
+              <tbody id="api-usage"><tr><td colspan="2">Loading usage…</td></tr></tbody>
+            </table>
+          </section>
+          <section class="panel">
+            <h2>Failed Requests</h2>
+            <div id="failed-requests" class="request-list">Loading failed requests…</div>
+          </section>
+        </div>
 
-      <!-- Daily statistics -->
-      <section>
-        <h2>Daily Statistics</h2>
-
-        <article>
-          <h3>Daily Queries</h3>
-          <p id="daily-queries">—</p>
-        </article>
-
-        <article>
-          <h3>Average Response Time</h3>
-          <p id="avg-response-time">—</p>
-        </article>
-      </section>
-
-      <!-- API usage -->
-      <section>
-        <h2>API Usage</h2>
-        <div id="api-usage"></div>
-      </section>
-
-      <!-- Document ingestion -->
-      <section>
-        <h2>Content Ingestion</h2>
-        <div id="document-status"></div>
-      </section>
-
-      <!-- Failed requests -->
-      <section>
-        <h2>Failed Requests</h2>
-        <div id="failed-requests"></div>
-      </section>
+        <div class="history-column">
+          <section class="panel recent-panel">
+            <h2>Recent Queries</h2>
+            <div id="query-history" class="request-list">Loading query history…</div>
+          </section>
+          <section class="panel detail-panel" aria-label="Request details">
+            <h2>Request Details</h2>
+            <div id="request-details" aria-live="polite">Select a request to view its details.</div>
+          </section>
+        </div>
+      </div>
     </main>
   </body>
 </html>
