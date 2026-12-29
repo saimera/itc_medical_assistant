@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/admin/dashboard.css" />
+    <script src="/static/admin/dashboard.js" defer></script>
+  </head>
+
+  <body>
+    <main class="dashboard">
+      <header>
+        <h1>AI Admin Dashboard</h1>
+        <p>Monitor AI activity and system performance.</p>
+      </header>
+
+      <p id="stats-status" role="status">Loading statistics...</p>
+
+      <!-- Daily statistics -->
+      <section>
+        <h2>Daily Statistics</h2>
+
+        <article>
+          <h3>Daily Queries</h3>
+          <p id="daily-queries">—</p>
+        </article>
+
+        <article>
+          <h3>Average Response Time</h3>
+          <p id="avg-response-time">—</p>
+        </article>
+      </section>
+
+      <!-- API usage -->
+      <section>
+        <h2>API Usage</h2>
+        <div id="api-usage"></div>
+      </section>
+
+      <!-- Document ingestion -->
+      <section>
+        <h2>Content Ingestion</h2>
+        <div id="document-status"></div>
+      </section>
+
+      <!-- Failed requests -->
+      <section>
+        <h2>Failed Requests</h2>
+        <div id="failed-requests"></div>
+      </section>
+    </main>
+  </body>
+</html>

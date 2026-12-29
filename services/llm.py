@@ -5,6 +5,7 @@ from groq import Groq
 
 from app.medical_rag.core.prompts.query_answer_system_prompt import SYSTEM_PROMPT
 from services.query_service import retrieve_chunks
+from services.api_usage import record_api_usage
 
 load_dotenv()
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
@@ -12,7 +13,7 @@ client = Groq(api_key=os.environ["GROQ_API_KEY"])
 MODEL = "openai/gpt-oss-120b"
 
 
-def generate_answer(query: str, chunks: list[dict]) -> str:
+def generate_answer(query: str, chunks: list[dict], request_id: int | None = None,) -> str:
     if not chunks:
         return "I don't know. I didn't find any relevant information."
 
@@ -35,6 +36,18 @@ def generate_answer(query: str, chunks: list[dict]) -> str:
             },
         ],
     )
+
+    # Record token usage returned by Groq.
+    if request_id is not None:
+        usage = response.usage
+
+        record_api_usage(
+            request_id=request_id,
+            provider="groq",
+            operation="answer_generation",
+            input_tokens=usage.prompt_tokens if usage else None,
+            output_tokens=usage.completion_tokens if usage else None,
+        )
 
     return response.choices[0].message.content or ""
 

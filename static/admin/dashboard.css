@@ -1,0 +1,166 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f0f9ff;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+/* Header */
+.dashboard header {
+  margin-bottom: 32px;
+}
+
+.dashboard h1 {
+  margin: 0 0 8px;
+  color: #0a5165;
+  font-size: 32px;
+}
+
+.dashboard header p {
+  color: #64748b;
+}
+
+/* Dashboard sections */
+.dashboard section {
+  background: #ffffff;
+  border: 1px solid #dbe5eb;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.dashboard h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+  color: #0a5165;
+}
+
+/* Statistics cards */
+.dashboard article {
+  display: inline-block;
+  min-width: 200px;
+  padding: 20px;
+  margin: 0 12px 12px 0;
+  background: #f0f9ff;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+}
+
+.dashboard article h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.dashboard article p {
+  margin: 0;
+  color: #0a5165;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+/* API usage rows */
+#api-usage p {
+  padding: 12px 16px;
+  margin: 8px 0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+/* Document rows */
+.document-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+/* Document status badges */
+.status-badge {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-processing {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-unknown {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+/* Failed requests */
+#failed-requests details {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+}
+
+#failed-requests summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+/* RAG trace details */
+#failed-requests details p {
+  font-size: 14px;
+  color: #475569;
+  padding: 8px;
+  margin: 6px 0;
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  .dashboard {
+    padding: 16px;
+  }
+
+  .dashboard section {
+    padding: 16px;
+  }
+
+  .dashboard article {
+    display: block;
+    min-width: 0;
+    margin-right: 0;
+  }
+
+  .dashboard h1 {
+    font-size: 26px;
+  }
+
+  .document-row {
+    flex-wrap: wrap;
+  }
+}
